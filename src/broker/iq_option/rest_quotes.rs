@@ -113,7 +113,7 @@ pub async fn download(
 /// El tamaño de página no viaja en la petición: el tope lo aplica el servidor
 /// y el cliente sólo encadena `to`. Se recibe para documentar el tope con el
 /// que se pagina y para que los servidores de prueba lo respeten.
-pub async fn download_with_page_size(
+async fn download_with_page_size(
     http: &HttpClient,
     active_id: i64,
     from_ms: i64,

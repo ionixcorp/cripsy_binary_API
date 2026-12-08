@@ -7,7 +7,7 @@ import cripsy_binary_api as api
 
 class BindingBasico(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(api.__version__, "0.3.1")
+        self.assertEqual(api.__version__, "0.4.0")
 
     def test_brokers(self):
         self.assertEqual(api.BROKERS, ["iq_option", "deriv"])
