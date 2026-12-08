@@ -89,7 +89,7 @@ pub(crate) struct SubVelas {
 
 /// Adaptador IQ Option.
 pub struct IqOptionBroker {
-    config: IqOptionConfig,
+    pub(crate) config: IqOptionConfig,
     salida: Option<mpsc::Sender<Saliente>>,
     /// Suscripciones activas, para reproducirlas tras una reconexión.
     pub(crate) suscripciones: Arc<RwLock<Vec<Suscripcion>>>,

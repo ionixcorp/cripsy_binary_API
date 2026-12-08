@@ -12,6 +12,14 @@ pub fn ws_url(ws_host: &str) -> String {
     format!("wss://{ws_host}/echo/websocket")
 }
 
+/// Host del REST público de cotizaciones (sin `ssid`, fuera del socket).
+pub const QUOTES_HOST: &str = "api.iqoption.com";
+
+/// Ruta del histórico de cotizaciones tick a tick sobre [`QUOTES_HOST`].
+///
+/// Ver [`rest_quotes`](super::rest_quotes) para los límites verificados.
+pub const QUOTES_PATH: &str = "/v3/quotes";
+
 /// Nombres de mensaje del protocolo WS (verificados en vivo, doc 04).
 pub mod msg {
     /// Autenticación del socket.

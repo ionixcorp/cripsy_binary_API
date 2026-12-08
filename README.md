@@ -69,7 +69,7 @@ sin polling.
 
 ## 📌 Estado del proyecto
 
-Versión `0.3.1`. Cada componente se probó mediante conexiones reales contra el
+Versión `0.4.0`. Cada componente se probó mediante conexiones reales contra el
 bróker (cuenta de práctica) el 8 y 9 de noviembre de 2026.
 
 **IQ Option**
@@ -79,6 +79,7 @@ bróker (cuenta de práctica) el 8 y 9 de noviembre de 2026.
 | Conexión y sesión | Probado contra el bróker | Login, perfil y balances |
 | Catálogo de activos | Probado contra el bróker | 791 activos con metadatos |
 | Velas históricas | Probado contra el bróker | 1 s – 1 día, descarga paginada |
+| Cotizaciones históricas | Probado contra el bróker | Tick a tick, 7 días por REST (`/v3/quotes`) |
 | Stream de velas | Probado contra el bróker | Velas en vivo por suscripción |
 | Ticks de precio | Probado contra el bróker | Stream nativo por activo |
 | Órdenes clásicas | Probado contra el bróker | Resultado por evento y caché |

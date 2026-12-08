@@ -43,8 +43,49 @@ loop {
 El protocolo también permite paginar por id (`to_id`), pero **nuestra API aún
 no lo expone**: la descarga se hace iterando `end_time` hacia atrás.
 
-## Nota sobre densidad en histórico
+## Cotizaciones tick a tick: `GET /v3/quotes`
 
-El histórico es de velas: **no existe densidad de tick en el pasado**. La
-granularidad fina máxima es la vela de 1 segundo. Para densidad intrasegundo
-hay que usar el stream en vivo (ver la próxima página).
+Las **velas** no llevan densidad: `volume` viene en 0 y la vela de 1 s sólo dice
+si el precio se movió en ese segundo, no cuántas veces. Las **cotizaciones** sí
+existen en el pasado, por un REST público que **no es un canal del socket** y
+que no requiere `ssid`: el mismo que consume la web `iqoption.com/en/quotes`.
+
+Límites **verificados en vivo** (2026-12-08, EURUSD-OTC / EURJPY-OTC / GBPJPY-OTC):
+
+| Aspecto | Valor |
+|---|---|
+| Endpoint | `GET https://api.iqoption.com/v3/quotes?from=<ms>&to=<ms>&active_id=<opcode>&only_round=false&split_normalization=true` |
+| Autenticación | **ninguna** (público; no usa `ssid`) |
+| Retención | **~7 días**: ventana que acaba hace 173,25 h responde; desde ~173,4 h devuelve `400 {"error":"to is too old"}` |
+| Tope por respuesta | **3600 cotizaciones**; conserva la cola de la ventana |
+| Borde reciente | `to` debe quedar detrás de `now - backoff`; si no, `422 'to' is greater than (current time - backoff)` |
+| Campos | `ts` (ms), `n` (secuencia), `bid`, `ask`, `value = (bid + ask) / 2`, `volume` (0/1, **no** es tamaño), `phase`, `round` (frame al segundo exacto) |
+
+Reglas prácticas:
+
+- Paginar hacia atrás con `to = <ts más antiguo de la página> - 1`; el tope de
+  3600 no limita la ventana, sólo el número de peticiones.
+- Usar `broker::iq_option::rest_quotes::safe_end(ahora_ms)` como `to` reciente.
+- Deduplicar por `n`: al encadenar páginas puede repetirse el borde.
+
+```rust
+use cripsy_binary_api::broker::iq_option::rest_quotes;
+
+let ahora = std::time::SystemTime::now()   // ms epoch del reloj del sistema
+    .duration_since(std::time::UNIX_EPOCH)?.as_millis() as i64;
+let hasta = rest_quotes::safe_end(ahora);
+let desde = hasta - 24 * 3_600_000;        // 24 h
+let ventana = broker
+    .download_historical_ticks("EURUSD-OTC", desde, hasta)
+    .await?;
+println!("{} cotizaciones en {} páginas", ventana.quotes.len(), ventana.pages);
+```
+
+Rendimiento medido: ~430 ms por página, **94 páginas** para 24 h
+(336 350 cotizaciones) y **~570 páginas** para los 7 días de un activo. El
+archivo REST es algo **más denso** que el stream en vivo (3,94 vs 3,40
+cotizaciones/s en la misma ventana), y sus `ts` coinciden al 100 % con la cinta
+del socket.
+
+La densidad sigue existiendo **también** en vivo (ver la próxima página); lo que
+cambia es que ya no hace falta grabarla para poder medirla hacia atrás.

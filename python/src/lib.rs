@@ -258,6 +258,39 @@ impl Client {
         to_py(py, &velas)
     }
 
+    /// Cotizaciones **tick a tick** del pasado (IQ Option, REST `/v3/quotes`).
+    ///
+    /// `from_ms` y `to_ms` en milisegundos epoch. Retención ~7 días y 3600
+    /// cotizaciones por página: el método pagina solo. Devuelve una lista de
+    /// diccionarios con `at_ms`, `sequence`, `bid`, `ask`, `price`, `volume`,
+    /// `phase` y `round` (`round=True` marca el frame al segundo exacto).
+    fn historical_ticks(
+        &self,
+        py: Python<'_>,
+        symbol: String,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> PyResult<PyObject> {
+        let broker = Arc::clone(&self.broker);
+        let rt = Arc::clone(&self.rt);
+        let ventana = py
+            .allow_threads(move || {
+                rt.block_on(async move {
+                    let b = broker.lock().await;
+                    let extras = b.iqoption_extras().ok_or_else(|| {
+                        PyRuntimeError::new_err(
+                            "historical_ticks solo está implementado para IQ Option",
+                        )
+                    })?;
+                    extras
+                        .download_historical_ticks(&symbol, from_ms, to_ms)
+                        .await
+                        .map_err(broker_error)
+                })
+            })?;
+        to_py(py, &ventana.quotes)
+    }
+
     /// Estado de mercado del activo (`Open`, `Closed`, `Suspended`).
     fn asset_status(&self, py: Python<'_>, symbol: String) -> PyResult<PyObject> {
         let broker = Arc::clone(&self.broker);

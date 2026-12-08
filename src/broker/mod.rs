@@ -26,6 +26,11 @@ pub use error::BrokerError;
 pub use extras::IqOptionExtras;
 pub use historico::{descargar, paginas_estimadas, ultimo_cierre, Ventana, VELAS_POR_PAGINA};
 pub use iq_option::IqOptionBroker;
+#[cfg(feature = "async")]
+pub use iq_option::rest_quotes::{
+    download as download_historical_quotes, HistoricalQuote, QuotesWindow, BACKOFF_MS,
+    QUOTES_PER_PAGE,
+};
 pub use registry::BrokerRegistry;
 pub use session::Session;
 pub use trait_::{Broker, CandleStream, EventStream};
