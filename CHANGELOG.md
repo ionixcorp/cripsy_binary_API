@@ -3,6 +3,27 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versionado semántico.
 
+## [Sin publicar]
+
+### Añadido
+
+- Histórico de **cotizaciones tick a tick** de IQ Option por REST:
+  `GET https://api.iqoption.com/v3/quotes` (público, sin `ssid`, ~7 días de
+  retención). Nuevo módulo `broker::iq_option::rest_quotes` con
+  `download(...)`, `safe_end(...)`, `HistoricalQuote` y `QuotesWindow`, más el
+  método `IqOptionBroker::download_historical_ticks(symbol, from_ms, to_ms)`
+  que resuelve el `active_id` desde el catálogo. Pagina de 3600 en 3600
+  cotizaciones hacia atrás y deduplica por número de secuencia.
+- Límites verificados en vivo el 2026-12-08: retención ~7 días (173,25 h sí,
+  173,4 h `to is too old`), 3600 cotizaciones por respuesta, y `to` obligado a
+  quedar detrás de `now - backoff` (422 si no).
+
+### Cambiado
+
+- `docs/iqoption/02_mercado/01_historicos.es.md` ya no afirma que no exista
+  densidad en el pasado: distingue velas (sin densidad) de cotizaciones
+  (tick a tick, 7 días) y documenta el endpoint nuevo.
+
 ## [0.3.1] - 2026-11-09
 
 ### Añadido

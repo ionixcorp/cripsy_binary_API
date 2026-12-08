@@ -8,6 +8,7 @@
 pub mod client;
 pub mod endpoints;
 pub mod mapper;
+pub mod rest_quotes;
 pub mod session;
 
 pub use session::IqOptionBroker;

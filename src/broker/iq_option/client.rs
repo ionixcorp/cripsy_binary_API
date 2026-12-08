@@ -541,6 +541,37 @@ impl IqOptionBroker {
         mapper::perfil_desde_financial(symbol, &respuesta).map_err(BrokerError::Rejected)
     }
 
+    /// Histórico de cotizaciones **tick a tick** por REST (`/v3/quotes`).
+    ///
+    /// No usa el socket ni la sesión: es el mismo REST público que consume
+    /// `iqoption.com/en/quotes`, sin `ssid`. Retención ~7 días y 3600
+    /// cotizaciones por página (ver [`rest_quotes`](super::rest_quotes)).
+    /// `to_ms` debe dejar el retroceso de [`rest_quotes::safe_end`].
+    pub async fn download_historical_ticks(
+        &self,
+        symbol: &str,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> Result<super::rest_quotes::QuotesWindow, BrokerError> {
+        let active_id = {
+            let catalogo = self.catalogo.read().await;
+            catalogo
+                .iter()
+                .find(|a| a.symbol == symbol)
+                .map(|a| a.opcode as i64)
+                .ok_or_else(|| {
+                    BrokerError::Domain(crate::domain::error::DomainError::AssetNotFound(
+                        symbol.into(),
+                    ))
+                })?
+        };
+        let http = crate::transport::http::HttpClient::new(
+            &format!("https://{}", super::endpoints::QUOTES_HOST),
+            self.config.transport.clone(),
+        )?;
+        super::rest_quotes::download(&http, active_id, from_ms, to_ms).await
+    }
+
     pub async fn subscribe_live_deals(&self, symbol: &str) -> Result<(), BrokerError> {
         let active_id = {
             let catalogo = self.catalogo.read().await;

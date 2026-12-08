@@ -39,6 +39,18 @@ pub trait IqOptionExtras: Broker {
 
     /// Compra digital por strike elegido.
     async fn buy_digital_spot(&self, req: BuyDigitalRequest) -> Result<OrderId, BrokerError>;
+
+    /// Cotizaciones **tick a tick** del pasado por REST (`/v3/quotes`).
+    ///
+    /// ~7 días de retención y 3600 cotizaciones por página: la implementación
+    /// pagina sola. `to_ms` debe dejar el retroceso de
+    /// [`rest_quotes::safe_end`](crate::broker::iq_option::rest_quotes::safe_end).
+    async fn download_historical_ticks(
+        &self,
+        symbol: &str,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> Result<crate::broker::iq_option::rest_quotes::QuotesWindow, BrokerError>;
 }
 
 use crate::broker::iq_option::IqOptionBroker;
@@ -70,5 +82,14 @@ impl IqOptionExtras for IqOptionBroker {
 
     async fn buy_digital_spot(&self, req: BuyDigitalRequest) -> Result<OrderId, BrokerError> {
         self.buy_digital_spot(req).await
+    }
+
+    async fn download_historical_ticks(
+        &self,
+        symbol: &str,
+        from_ms: i64,
+        to_ms: i64,
+    ) -> Result<crate::broker::iq_option::rest_quotes::QuotesWindow, BrokerError> {
+        self.download_historical_ticks(symbol, from_ms, to_ms).await
     }
 }
